@@ -1,0 +1,15 @@
+User ID,User Name,Email,SPIFF Payout,Assigned Sales Rep,Sales Rep Email
+SP-10021,Maria Gonzalez,maria.gonzalez@example.com,650.00,David Chen,david.chen@example.com
+SP-10021,Maria Gonzalez,maria.gonzalez@example.com,700.00,David Chen,david.chen@example.com
+SP-10021,Maria Gonzalez,maria.gonzalez@example.com,500.00,David Chen,david.chen@example.com
+SP-10022,James Walker,james.walker@example.com,1200.50,David Chen,david.chen@example.com
+SP-10022,James Walker,james.walker@example.com,1200.00,David Chen,david.chen@example.com
+SP-10023,Aisha Patel,aisha.patel@example.com,975.00,Sarah Miller,sarah.miller@example.com
+SP-10024,Robert Johnson,robert.johnson@example.com,1500.00,Sarah Miller,sarah.miller@example.com
+SP-10024,Robert Johnson,robert.johnson@example.com,1620.00,Sarah Miller,sarah.miller@example.com
+SP-10025,Linda Nguyen,linda.nguyen@example.com,460.25,David Chen,david.chen@example.com
+SP-10025,Linda Nguyen,linda.nguyen@example.com,1000.00,David Chen,david.chen@example.com
+SP-10026,Michael Brown,michael.brown@example.com,2050.00,Tom Alvarez,tom.alvarez@example.com
+SP-10027,Keisha Thomas,keisha.thomas@example.com,600.00,Tom Alvarez,tom.alvarez@example.com
+SP-10027,Keisha Thomas,keisha.thomas@example.com,600.00,Tom Alvarez,tom.alvarez@example.com
+SP-10028,Daniel Kim,daniel.kim@example.com,860.75,Sarah Miller,sarah.miller@example.com

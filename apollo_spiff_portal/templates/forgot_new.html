@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Choose a new password{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Choose a new password</h1>
+  <form method="post" class="stack" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="password">New password (at least {{ min_length }} characters)</label>
+    <input id="password" name="password" type="password" autocomplete="new-password" required {% if error %}class="invalid"{% endif %}>
+    <label for="password2">Type it again</label>
+    <input id="password2" name="password2" type="password" autocomplete="new-password" required {% if error %}class="invalid"{% endif %}>
+    {% if error %}<p class="field-error">{{ error }}</p>{% endif %}
+    <button type="submit" class="primary">Save password</button>
+  </form>
+</div>
+{% endblock %}

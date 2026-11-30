@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Finance dashboard{% endblock %}
+{% block content %}
+<div class="portal-head">
+  <div>
+    <p class="eyebrow">Signed in: {{ admin_user.display }}</p>
+    <h1>SPIFF W-9 collection · {{ year }}</h1>
+    <p class="muted">Deadline <strong>{{ deadline }}</strong>
+      {% if days_left is not none %}· {% if days_left >= 0 %}{{ days_left }} day(s) left{% else %}{{ -days_left }} day(s) overdue{% endif %}{% endif %}
+      · Today {{ today }}</p>
+  </div>
+  {% if years|length > 1 %}
+  <form method="get" class="inline">
+    <select name="year" aria-label="Tax year">{% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select>
+    <button type="submit" class="secondary">Switch year</button>
+  </form>
+  {% endif %}
+</div>
+
+<section class="summary-grid">
+  <a class="stat link" href="{{ url_for('admin.dashboard', year=year) }}"><span>Recipients</span><strong>{{ total }}</strong>
+    <small class="muted">{{ registered }} registered</small></a>
+  {% for s in statuses %}
+    <a class="stat link" href="{{ url_for('admin.dashboard', year=year, status=s) }}"><span>{{ s }}</span><strong>{{ counts[s] }}</strong></a>
+  {% endfor %}
+</section>
+
+<section class="grid-3-cards">
+  <div class="card">
+    <h2>1. Import recipients</h2>
+    <p class="hint">Karl's file as CSV or Excel. <a href="{{ url_for('admin.template') }}">Download the template</a>.
+      Re-uploading updates people by User ID. Files with SSN, TIN or card-number columns are rejected.</p>
+    <form method="post" action="{{ url_for('admin.import_file') }}" enctype="multipart/form-data" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="grid-2 tight">
+        <div><label for="year">Tax year</label><input id="year" name="year" value="{{ year }}" inputmode="numeric" required></div>
+        <div><label for="deadline">W-9 deadline</label><input id="deadline" name="deadline" type="date" value="{{ deadline if deadline != '—' else '' }}" required></div>
+      </div>
+      <input type="file" name="file" accept=".csv,.xlsx" required>
+      <button type="submit" class="primary">Import</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>2. Emails</h2>
+    {% macro post_button(endpoint, label, cls="secondary") %}
+      <form method="post" action="{{ url_for(endpoint) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="year" value="{{ year }}">
+        <button type="submit" class="{{ cls }}">{{ label }}</button>
+      </form>
+    {% endmacro %}
+    <div class="action-row">{{ post_button('admin.invite', 'Send invitations', 'primary') }}<span class="hint">Everyone not yet invited or registered.</span></div>
+    <div class="action-row">{{ post_button('admin.remind_all', 'Send reminder now') }}<span class="hint">Everyone who still owes a W-9.</span></div>
+    <div class="action-row">{{ post_button('admin.daily_check', 'Run daily check') }}<span class="hint">Runs by itself every morning in production: reminders {{ reminder_days }} days before, escalation after the deadline.</span></div>
+    {% if demo_mode %}
+    <div class="action-row">{{ post_button('admin.simulate_overdue', 'Demo: pretend the deadline passed') }}<span class="hint">Emails overdue recipients and their sales reps.</span></div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>3. Review</h2>
+    <p class="hint">Open a recipient to approve their W-9 or send it back with "Action required".</p>
+    <div class="action-row">{{ post_button('admin.approve_all', 'Approve all submitted (' ~ counts["Submitted / Under review"] ~ ')') }}</div>
+    <h3>1099s</h3>
+    <p class="hint">Upload and delivery of 1099s come in phase 2.</p>
+    <button class="secondary" disabled>Upload 1099s (phase 2)</button>
+  </div>
+</section>
+
+<section class="card">
+  <div class="table-head">
+    <h2>Recipients</h2>
+    <form method="get" class="filters">
+      <input type="hidden" name="year" value="{{ year }}">
+      <select name="status" aria-label="Status"><option value="">All statuses</option>
+        {% for s in statuses %}<option value="{{ s }}" {% if s == status %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+      <select name="rep" aria-label="Sales rep"><option value="">All sales reps</option>
+        {% for x in reps %}<option value="{{ x }}" {% if x == rep %}selected{% endif %}>{{ x }}</option>{% endfor %}</select>
+      <button type="submit" class="secondary">Filter</button>
+      {% if status or rep %}<a href="{{ url_for('admin.dashboard', year=year) }}">Clear</a>{% endif %}
+    </form>
+  </div>
+  {% if rows %}
+  <table>
+    <thead><tr><th>Recipient</th><th>User ID</th><th>Sales rep</th><th class="num">Payouts</th><th>Account</th><th>Status</th><th>TIN</th><th></th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr>
+        <td>{{ row.name }}<br><small class="muted">{{ row.email }}</small></td>
+        <td>{{ row.user_id }}</td>
+        <td>{{ row.rep_name or "—" }}</td>
+        <td class="num">{{ row.payout_total|money }}<br><small class="muted">{{ row.payout_count }} payout{{ "s" if row.payout_count != 1 }}</small></td>
+        <td>{% if row.account_id %}Registered<br><small class="muted">1099: {{ "electronic" if row.edelivery_consent else "paper" }}</small>
+            {% elif row.invited_at %}Invited{% else %}<span class="muted">Not invited</span>{% endif %}
+            {% if row.escalated_on %}<br><small class="overdue">Overdue: rep alerted</small>{% endif %}</td>
+        <td><span class="pill pill-{{ row.status|slug }}">{{ row.status }}</span></td>
+        <td><code>{{ mask_tin(row.tin_type, row.last4) }}</code></td>
+        <td><a href="{{ url_for('admin.recipient', rid=row.id) }}">Open</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p class="muted">No recipients{% if status or rep %} match this filter{% else %} yet. Import a file above{% if demo_mode %}, e.g. <code>sample_recipients.xlsx</code>{% endif %}{% endif %}.</p>
+  {% endif %}
+</section>
+
+{% if demo_mode %}
+<form method="post" action="{{ url_for('public.reset') }}" class="reset-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="danger">Reset all demo data</button>
+</form>
+{% endif %}
+{% endblock %}

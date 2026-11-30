@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <p class="eyebrow">Step 1 of 3</p>
+  <h1>Register</h1>
+  <p>Use the User ID from your invitation email and the email address {{ company }} has on file for you.</p>
+  <form method="post" class="stack" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="user_id">User ID</label>
+    <input id="user_id" name="user_id" value="{{ user_id }}" required placeholder="e.g. SP-10021">
+    <label for="email">Email address</label>
+    <input id="email" name="email" type="email" required autocomplete="email">
+    <button type="submit" class="primary">Email me a code</button>
+  </form>
+  <p class="muted">Already registered? <a href="{{ url_for('account.login') }}">Sign in</a></p>
+</div>
+{% endblock %}

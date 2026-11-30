@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}My account{% endblock %}
+{% block content %}
+{% if not r %}
+  <div class="card narrow"><h1>No SPIFF record found</h1>
+    <p>We don't have a SPIFF record for you yet. Contact <a href="mailto:{{ support_email }}">{{ support_email }}</a>.</p></div>
+{% else %}
+<div class="portal-head">
+  <div>
+    <p class="eyebrow">{{ r.year }} SPIFF tax information</p>
+    <h1>Welcome, {{ r.name }}</h1>
+  </div>
+</div>
+
+<section class="summary-grid">
+  <div class="stat"><span>User ID</span><strong>{{ r.user_id }}</strong></div>
+  <div class="stat"><span>User name</span><strong>{{ r.name }}</strong></div>
+  <div class="stat"><span>{{ r.year }} SPIFF payouts</span><strong>{{ r.payout_total|money }}</strong>
+    <small class="muted">{{ r.payout_count }} payout{{ "s" if r.payout_count != 1 }} to your debit Mastercard</small></div>
+  <div class="stat"><span>W-9 deadline</span><strong>{{ deadline }}</strong></div>
+</section>
+
+<section class="card">
+  <h2>Your W-9 status</h2>
+  {% set order = [S.NOT_STARTED, S.SUBMITTED, S.APPROVED] %}
+  <ol class="tracker">
+    {% for step in order %}
+      {% set reached = (r.status == S.APPROVED) or (r.status == S.SUBMITTED and loop.index <= 2) or loop.first %}
+      <li class="{% if r.status == step %}current{% elif reached %}done{% endif %}">{{ step }}</li>
+    {% endfor %}
+  </ol>
+  {% if r.status == S.ACTION %}
+    <div class="flash flash-error"><strong>Action required:</strong> {{ r.status_note }}<br>Please correct your W-9 below and submit it again.</div>
+  {% elif r.status == S.NOT_STARTED %}
+    <p>Complete the form below to submit your W-9.</p>
+  {% elif r.status == S.SUBMITTED %}
+    <p>Thanks, Finance is reviewing your W-9. We'll email you when it's approved or if anything needs changing.</p>
+  {% else %}
+    <p>Your W-9 is approved. Nothing else is needed from you until your Form 1099 is ready.</p>
+  {% endif %}
+</section>
+
+{% if editable %}
+  {% if errors %}<div class="flash flash-error">Please fix the highlighted fields. For your security, re-enter your SSN/EIN.</div>{% endif %}
+  {% include "_w9_form.html" %}
+{% elif sub %}
+  <section class="card">
+    <h2>W-9 on file</h2>
+    <dl class="details">
+      <dt>Legal name</dt><dd>{{ sub.legal_name }}</dd>
+      <dt>Tax classification</dt><dd>{{ tax_labels[sub.tax_class] }}</dd>
+      <dt>Address</dt><dd>{{ sub.address }}, {{ sub.city }}, {{ sub.state }} {{ sub.zip }}</dd>
+      <dt>{{ "SSN" if sub.tin_type == "ssn" else "EIN" }}</dt><dd><code>{{ mask_tin(sub.tin_type, sub.tin_last4) }}</code></dd>
+      <dt>Signed</dt><dd>{{ sub.signed_at|when }} UTC</dd>
+    </dl>
+    <p class="hint">Need to change something? Contact {{ support_email }} and we'll reopen your W-9.</p>
+  </section>
+{% endif %}
+
+<section class="grid-2">
+  <div class="card">
+    <h2>Form 1099</h2>
+    <p class="muted">Not available yet. When your {{ r.year }} Form 1099 is ready, we'll email you and it will appear here to download.</p>
+    <span class="pill">Coming in phase 2</span>
+  </div>
+  <div class="card">
+    <h2>1099 delivery preference</h2>
+    <p>Current choice: <strong>{{ "Electronic (you've consented)" if acct.edelivery_consent else "Paper by mail" }}</strong>
+      <br><small class="muted">Last updated {{ acct.consent_updated_at|when }} UTC</small></p>
+    <form method="post" action="{{ url_for('account.delivery') }}" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if acct.edelivery_consent %}
+        <input type="hidden" name="delivery" value="paper">
+        <button type="submit" class="secondary">Withdraw consent: send me paper</button>
+      {% else %}
+        <input type="hidden" name="delivery" value="electronic">
+        <button type="submit" class="secondary">I consent to electronic delivery</button>
+      {% endif %}
+    </form>
+    <details class="mt"><summary>What does consenting mean?</summary>{% include "_consent_disclosure.html" %}</details>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

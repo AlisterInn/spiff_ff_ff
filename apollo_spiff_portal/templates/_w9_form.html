@@ -1,0 +1,130 @@
+{% macro err(field) %}{% if errors.get(field) %}<p class="field-error">{{ errors[field] }}</p>{% endif %}{% endmacro %}
+{% macro invalid(field) %}{% if errors.get(field) %} class="invalid"{% endif %}{% endmacro %}
+<form method="post" action="{{ url_for('account.submit_w9') }}" class="card w9" autocomplete="off" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2>Form W-9 <small>({{ revision }})</small></h2>
+  <p class="muted">Request for Taxpayer Identification Number and Certification</p>
+
+  <fieldset>
+    <legend>Your details</legend>
+    <label for="legal_name">1. Name (as shown on your income tax return)</label>
+    <input id="legal_name" name="legal_name" value="{{ values.get('legal_name', '') }}"{{ invalid('legal_name') }} maxlength="100">
+    {{ err('legal_name') }}
+
+    <label for="business_name">2. Business name / disregarded entity name, if different (optional)</label>
+    <input id="business_name" name="business_name" value="{{ values.get('business_name', '') }}" maxlength="100">
+  </fieldset>
+
+  <fieldset>
+    <legend>3a. Federal tax classification</legend>
+    <p class="hint">Most SPIFF recipients choose <strong>Individual/sole proprietor</strong>.</p>
+    <div class="radio-list">
+      {% for key, label in tax_classes %}
+        <label class="radio"><input type="radio" name="tax_class" value="{{ key }}"
+          {% if values.get('tax_class', 'individual') == key %}checked{% endif %}> {{ label }}</label>
+      {% endfor %}
+    </div>
+    {{ err('tax_class') }}
+    <div class="grid-2">
+      <div>
+        <label for="llc_class">If LLC: tax classification</label>
+        <select id="llc_class" name="llc_class"{{ invalid('llc_class') }}>
+          <option value="">—</option>
+          {% for key, label in llc_classes %}
+            <option value="{{ key }}" {% if values.get('llc_class') == key %}selected{% endif %}>{{ key }} – {{ label }}</option>
+          {% endfor %}
+        </select>
+        {{ err('llc_class') }}
+      </div>
+      <div>
+        <label for="other_class">If Other: describe</label>
+        <input id="other_class" name="other_class" value="{{ values.get('other_class', '') }}"{{ invalid('other_class') }} maxlength="60">
+        {{ err('other_class') }}
+      </div>
+    </div>
+    <label class="checkbox"><input type="checkbox" name="foreign_partners" value="1" {% if values.get('foreign_partners') %}checked{% endif %}>
+      3b. Partnerships, trusts and LLCs only: I have foreign partners, owners or beneficiaries</label>
+  </fieldset>
+
+  <fieldset>
+    <legend>4. Exemptions (entities only, leave blank if you're an individual)</legend>
+    <div class="grid-2">
+      <div>
+        <label for="exempt_payee_code">Exempt payee code (1–13)</label>
+        <input id="exempt_payee_code" name="exempt_payee_code" value="{{ values.get('exempt_payee_code', '') }}"{{ invalid('exempt_payee_code') }} maxlength="2">
+        {{ err('exempt_payee_code') }}
+      </div>
+      <div>
+        <label for="fatca_code">FATCA exemption code (A–M)</label>
+        <input id="fatca_code" name="fatca_code" value="{{ values.get('fatca_code', '') }}"{{ invalid('fatca_code') }} maxlength="1">
+        {{ err('fatca_code') }}
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>5–6. Address</legend>
+    <label for="address">Street address (number, street, apt. or suite)</label>
+    <input id="address" name="address" value="{{ values.get('address', '') }}"{{ invalid('address') }} maxlength="120">
+    {{ err('address') }}
+    <div class="grid-3">
+      <div>
+        <label for="city">City</label>
+        <input id="city" name="city" value="{{ values.get('city', '') }}"{{ invalid('city') }} maxlength="60">
+        {{ err('city') }}
+      </div>
+      <div>
+        <label for="state">State</label>
+        <select id="state" name="state"{{ invalid('state') }}>
+          <option value="">—</option>
+          {% for s in states %}<option value="{{ s }}" {% if values.get('state') == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+        </select>
+        {{ err('state') }}
+      </div>
+      <div>
+        <label for="zip">ZIP code</label>
+        <input id="zip" name="zip" value="{{ values.get('zip', '') }}"{{ invalid('zip') }} maxlength="10" inputmode="numeric">
+        {{ err('zip') }}
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Part I. Taxpayer Identification Number</legend>
+    <div class="radio-list horizontal">
+      <label class="radio"><input type="radio" name="tin_type" value="ssn" {% if values.get('tin_type', 'ssn') == 'ssn' %}checked{% endif %}> Social Security number (SSN)</label>
+      <label class="radio"><input type="radio" name="tin_type" value="ein" {% if values.get('tin_type') == 'ein' %}checked{% endif %}> Employer Identification Number (EIN)</label>
+    </div>
+    <div class="grid-2">
+      <div>
+        <label for="tin">SSN or EIN</label>
+        <input id="tin" name="tin" type="password" inputmode="numeric" maxlength="11" autocomplete="off"{{ invalid('tin') }}>
+        {{ err('tin') }}
+      </div>
+      <div>
+        <label for="tin_confirm">Re-enter to confirm</label>
+        <input id="tin_confirm" name="tin_confirm" type="password" inputmode="numeric" maxlength="11" autocomplete="off"{{ invalid('tin_confirm') }}>
+        {{ err('tin_confirm') }}
+      </div>
+    </div>
+    <p class="hint">Encrypted as soon as you submit. Only the last 4 digits are ever shown again.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Part II. Certification</legend>
+    <div class="certification">
+      <p>Under penalties of perjury, I certify that:</p>
+      <ol>{% for item in certification %}<li>{{ item }}</li>{% endfor %}</ol>
+    </div>
+    <label class="checkbox"><input type="checkbox" name="backup_withholding" value="1" {% if values.get('backup_withholding') %}checked{% endif %}>
+      I have been notified by the IRS that I am currently subject to backup withholding (this crosses out item 2)</label>
+    <label class="checkbox{% if errors.get('certify') %} invalid-box{% endif %}"><input type="checkbox" name="certify" value="1">
+      <strong>I certify, under penalties of perjury, that the statements above are true.</strong></label>
+    {{ err('certify') }}
+    <label for="signer_name">Electronic signature: type your full name</label>
+    <input id="signer_name" name="signer_name" value="{{ values.get('signer_name', '') }}"{{ invalid('signer_name') }} maxlength="100" class="signature">
+    {{ err('signer_name') }}
+  </fieldset>
+
+  <button type="submit" class="primary big">Sign and submit</button>
+</form>

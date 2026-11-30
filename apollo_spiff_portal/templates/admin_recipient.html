@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{{ r.name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('admin.dashboard', year=r.year) }}">← Back to dashboard</a></p>
+<div class="portal-head">
+  <div>
+    <p class="eyebrow">{{ r.year }} · {{ r.user_id }}</p>
+    <h1>{{ r.name }}</h1>
+    <p class="muted">{{ r.email }} · Sales rep: {{ r.rep_name or "—" }}{% if r.rep_email %} ({{ r.rep_email }}){% endif %}
+      · Payouts: {{ r.payout_total|money }} ({{ r.payout_count }})</p>
+  </div>
+  <span class="pill big pill-{{ r.status|slug }}">{{ r.status }}</span>
+</div>
+
+<section class="summary-grid">
+  <div class="stat"><span>Account</span><strong class="small">{{ "Registered" if acct else ("Invited" if r.invited_at else "Not invited") }}</strong>
+    {% if acct %}<small class="muted">Last sign-in {{ acct.last_login_at|when or "—" }}</small>{% endif %}</div>
+  <div class="stat"><span>1099 delivery</span><strong class="small">{% if acct %}{{ "Electronic (consented)" if acct.edelivery_consent else "Paper by mail" }}{% else %}—{% endif %}</strong>
+    {% if acct %}<small class="muted">Updated {{ acct.consent_updated_at|when }}</small>{% endif %}</div>
+  <div class="stat"><span>Deadline</span><strong class="small">{{ deadline }}</strong>
+    {% if r.escalated_on %}<small class="overdue">Overdue: escalated {{ r.escalated_on }}</small>{% endif %}</div>
+</section>
+
+{% if r.status_note and r.status == S.ACTION %}<div class="flash flash-error"><strong>Sent back to recipient:</strong> {{ r.status_note }}</div>{% endif %}
+
+<section class="grid-2">
+  <div class="card">
+    <h2>Submitted W-9</h2>
+    {% if sub %}
+      <dl class="details">
+        <dt>Legal name</dt><dd>{{ sub.legal_name }}</dd>
+        {% if sub.business_name %}<dt>Business name</dt><dd>{{ sub.business_name }}</dd>{% endif %}
+        <dt>Tax classification</dt><dd>{{ tax_labels[sub.tax_class] }}{% if sub.llc_class %} ({{ sub.llc_class }}){% endif %}{% if sub.other_class %}: {{ sub.other_class }}{% endif %}</dd>
+        <dt>Address</dt><dd>{{ sub.address }}<br>{{ sub.city }}, {{ sub.state }} {{ sub.zip }}</dd>
+        <dt>{{ "SSN" if sub.tin_type == "ssn" else "EIN" }}</dt>
+        <dd>{% if revealed %}<code class="revealed">{{ revealed }}</code> <small class="muted">shown once · recorded</small>
+            {% else %}<code>{{ mask_tin(sub.tin_type, sub.tin_last4) }}</code>{% endif %}</dd>
+        <dt>Backup withholding</dt><dd>{{ "Payee says they ARE subject" if sub.backup_withholding else "Not subject" }}</dd>
+        <dt>Signed</dt><dd>/s/ {{ sub.signer_name }}<br><small class="muted">{{ sub.signed_at|when }} UTC · IP {{ sub.signer_ip }}</small></dd>
+        {% if sub.reviewed_by %}<dt>Approved</dt><dd>{{ sub.reviewed_by }} · {{ sub.reviewed_at|when }} UTC</dd>{% endif %}
+      </dl>
+      {% if admin_user.role == "tin_viewer" %}
+        <form method="post" action="{{ url_for('admin.reveal', rid=r.id) }}" class="stack">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label for="reason">Reason for viewing the full SSN/EIN (recorded)</label>
+          <input id="reason" name="reason" maxlength="200" placeholder="e.g. Preparing 1099 in tax software">
+          <div class="action-row">
+            <button type="submit" class="secondary">View full SSN/EIN</button>
+            <a class="button secondary" href="{{ url_for('admin.w9_pdf', rid=r.id) }}">Download signed W-9 (PDF)</a>
+          </div>
+        </form>
+      {% else %}
+        <p class="hint">Your role sees the last 4 digits only. Viewing the full SSN/EIN or the signed PDF needs the Finance lead role.</p>
+      {% endif %}
+    {% else %}
+      <p class="muted">Nothing submitted yet.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Actions</h2>
+    {% if r.status == S.SUBMITTED %}
+      <form method="post" action="{{ url_for('admin.approve', rid=r.id) }}" class="stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="primary">Approve W-9</button>
+      </form>
+    {% endif %}
+    {% if sub %}
+    <form method="post" action="{{ url_for('admin.action_required', rid=r.id) }}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="ar">Send back as "Action required": tell them what to fix</label>
+      <textarea id="ar" name="reason" rows="3" maxlength="300" placeholder="e.g. The name on line 1 doesn't match IRS records for this SSN."></textarea>
+      <button type="submit" class="secondary">Send back for correction</button>
+    </form>
+    {% endif %}
+    {% if r.status in S.OUTSTANDING %}
+    <form method="post" action="{{ url_for('admin.remind_one', rid=r.id) }}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="secondary">Send a reminder to {{ r.name }}</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>Activity</h2>
+  {% include "_audit_table.html" %}
+</section>
+{% endblock %}

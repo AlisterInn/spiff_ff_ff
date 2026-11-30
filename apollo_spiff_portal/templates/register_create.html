@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Create your account{% endblock %}
+{% block content %}
+<div class="card narrow wide">
+  <p class="eyebrow">Step 3 of 3</p>
+  <h1>Create your account</h1>
+  <p>Email confirmed: <strong>{{ masked_email }}</strong> · User ID <strong>{{ r.user_id }}</strong></p>
+  <form method="post" class="stack" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="password">Choose a password (at least {{ min_length }} characters)</label>
+    <input id="password" name="password" type="password" autocomplete="new-password" required
+           {% if errors.password %}class="invalid"{% endif %}>
+    <label for="password2">Type it again</label>
+    <input id="password2" name="password2" type="password" autocomplete="new-password" required
+           {% if errors.password %}class="invalid"{% endif %}>
+    {% if errors.password %}<p class="field-error">{{ errors.password }}</p>{% endif %}
+
+    <h2 class="mt">How would you like to receive your Form 1099?</h2>
+    {% include "_consent_disclosure.html" %}
+    <label class="radio"><input type="radio" name="delivery" value="electronic" {% if delivery == 'electronic' %}checked{% endif %}>
+      <span><strong>Electronically.</strong> I have read the information above and consent to receive my Form 1099
+      electronically through this portal.</span></label>
+    <label class="radio"><input type="radio" name="delivery" value="paper" {% if delivery == 'paper' %}checked{% endif %}>
+      <span><strong>By mail.</strong> Send me a paper Form 1099.</span></label>
+    {% if errors.delivery %}<p class="field-error">{{ errors.delivery }}</p>{% endif %}
+
+    <button type="submit" class="primary">Create account</button>
+  </form>
+</div>
+{% endblock %}

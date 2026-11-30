@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Demo mailbox{% endblock %}
+{% block content %}
+<h1>Demo mailbox</h1>
+<p class="muted">In this demo, every email the portal sends appears here instead, newest first: invitations, sign-in codes,
+  reminders, escalations to sales reps. In production these are real emails sent through Amazon SES, and this page doesn't exist.</p>
+{% for e in emails %}
+  <article class="card email email-{{ e.m.kind|slug }}">
+    <header>
+      <span class="pill">{{ e.m.kind|replace("_", " ") }}</span>
+      <strong>{{ e.m.subject }}</strong>
+      <small class="muted">To {{ e.m.to_addr }} · {{ e.m.ts|when }} UTC</small>
+    </header>
+    <pre>{% for text, is_link in e.parts %}{% if is_link %}<a href="{{ text }}">{{ text }}</a>{% else %}{{ text }}{% endif %}{% endfor %}</pre>
+  </article>
+{% else %}
+  <p class="muted">No emails yet. Sign in as Finance, import recipients and send invitations.</p>
+{% endfor %}
+{% endblock %}

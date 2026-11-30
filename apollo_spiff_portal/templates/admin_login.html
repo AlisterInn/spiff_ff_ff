@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Finance sign-in{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Finance sign-in</h1>
+  <p class="muted">In production this is replaced by {{ company }} single sign-on with MFA.</p>
+  <form method="post" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username" required autofocus>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button type="submit" class="primary">Continue</button>
+  </form>
+  {% if demo_mode %}
+  <div class="demo-note">
+    <strong>Demo users</strong>, password <code>demo-admin</code>. The sign-in code arrives in the Demo mailbox.
+    <ul>{% for n, u in users.items() %}<li><code>{{ n }}</code>: {{ u.display }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

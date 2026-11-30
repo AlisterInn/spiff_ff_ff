@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}1099 tax reporting for SPIFF payments{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">{% if year %}{{ year }} {% endif %}SPIFF tax reporting</p>
+  <h1>Submit your W-9 so we can report your SPIFF payments correctly</h1>
+  <p class="lead">
+    {{ company }} pays SPIFF incentives to your debit Mastercard. To meet IRS reporting rules, {{ company }}
+    issues a Form 1099 to eligible SPIFF recipients, and needs a completed Form W-9 from each of them first.
+  </p>
+  <div class="hero-actions">
+    <a class="button primary big" href="{{ url_for('account.register') }}">Register</a>
+    <a class="button secondary big" href="{{ url_for('account.login') }}">Sign in</a>
+    {% if deadline %}
+      <div class="deadline-card"><span>W-9 deadline</span><strong>{{ deadline }}</strong></div>
+    {% endif %}
+  </div>
+</section>
+
+<section>
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><strong>Register.</strong> Use the User ID from your invitation email and the email address {{ company }} has on file.</li>
+    <li><strong>Confirm it's you.</strong> We email you a 6-digit code. Then choose a password.</li>
+    <li><strong>Check your details.</strong> Your dashboard shows your User ID, name and SPIFF payouts for the year.</li>
+    <li><strong>Complete your W-9 online.</strong> Legal name, address and SSN or EIN, then sign electronically. About 5 minutes.</li>
+    <li><strong>Track your status.</strong> Not started → Submitted / Under review → Approved. If Finance needs a correction, you'll see <em>Action required</em> and get an email.</li>
+    <li><strong>Get your 1099.</strong> When it's ready we'll email you, and you can download it here (or receive it by mail, your choice).</li>
+  </ol>
+</section>
+
+<section class="grid-2">
+  <div class="card">
+    <h3>Why we need your W-9</h3>
+    <p>The IRS requires {{ company }} to report certain payments, including SPIFF incentives, using your correct
+       name and taxpayer identification number. The W-9 is how you give us that information.</p>
+    <h3>How we protect it</h3>
+    <ul>
+      <li>Every sign-in needs your password and a code sent to your email.</li>
+      <li>Your SSN/EIN is encrypted before it is stored and never shown in full again on screen or in email.</li>
+      <li>Only a small number of authorised Finance staff can view it, and every view is recorded.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Common questions</h3>
+    <p><strong>Where's my User ID?</strong> In your invitation email from {{ company }} Finance. Your sales representative can also help.</p>
+    <p><strong>I didn't get an invitation.</strong> Check your spam folder, then contact <a href="mailto:{{ support_email }}">{{ support_email }}</a>.</p>
+    <p><strong>I already have an account from last year.</strong> Just sign in. You'll see this year's details.</p>
+    <p><strong>My details changed after I submitted.</strong> Contact us and we'll reopen your W-9.</p>
+  </div>
+</section>
+{% endblock %}

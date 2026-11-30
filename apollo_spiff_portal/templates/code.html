@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>{{ title }}</h1>
+  <p>{{ intro }} The code expires in 10 minutes.</p>
+  {% set dc = session.get('demo_code') %}
+  {% if demo_mode and dc and dc.purpose == purpose %}
+  <div class="demo-code">Demo shortcut, your code is <strong>{{ dc.code }}</strong>
+    <small>(this box only appears in the demo; real users get it by email)</small></div>
+  {% endif %}
+  {% if demo_mode %}
+  <div class="demo-note">
+    <strong>Demo:</strong> no real emails are sent. Your code is in the
+    <a href="{{ url_for('public.mailbox') }}" target="_blank" rel="noopener">Demo mailbox</a> (opens in a new tab):
+    look at the newest email at the top.
+  </div>
+  {% endif %}
+  <form method="post" action="{{ action }}" class="stack" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="code">6-digit code</label>
+    <input id="code" name="code" inputmode="numeric" maxlength="7" required autocomplete="one-time-code" class="code-input" autofocus>
+    <button type="submit" class="primary">Continue</button>
+  </form>
+  <form method="post" action="{{ resend }}" class="inline muted-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    Didn't get it? <button type="submit" class="link-button">Send a new code</button>
+    · <a href="{{ back }}">Start again</a>
+  </form>
+</div>
+{% endblock %}

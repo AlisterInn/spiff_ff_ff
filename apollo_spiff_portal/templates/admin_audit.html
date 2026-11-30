@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<h1>Audit log</h1>
+<p class="muted">Every sign-in, import, email, submission, approval, full SSN/EIN view and PDF download. Highlighted rows are access to full tax IDs.
+  In production this is written to storage that can't be edited (e.g. S3 Object Lock) and fed to alerts.</p>
+<section class="card">
+  {% set show_recipient = True %}
+  {% include "_audit_table.html" %}
+</section>
+{% endblock %}

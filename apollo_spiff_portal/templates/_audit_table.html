@@ -1,0 +1,17 @@
+{% if events %}
+<table class="compact">
+  <thead><tr><th>When (UTC)</th><th>Who</th><th>What</th>{% if show_recipient %}<th>Recipient</th>{% endif %}<th>Detail</th><th>IP</th></tr></thead>
+  <tbody>
+  {% for e in events %}
+    <tr class="{% if e.action in ('full_tin_viewed', 'w9_pdf_downloaded', 'access_denied', 'login_failed_now_locked') %}highlight{% endif %}">
+      <td>{{ e.ts|when }}</td>
+      <td>{{ e.actor }}</td>
+      <td>{{ e.action|replace("_", " ") }}</td>
+      {% if show_recipient %}<td>{% if e.recipient_name %}{{ e.recipient_name }} ({{ e.user_id }}){% endif %}</td>{% endif %}
+      <td>{{ e.detail or "" }}</td>
+      <td><small>{{ e.ip }}</small></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">No activity yet.</p>{% endif %}
